@@ -2,6 +2,9 @@
 name = "comicclub"
 version = "0.1.0"
 description = "Audit and losslessly optimize a CBZ/CBR comic collection"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "James Malone", email = "me@jamalone.com" }]
 requires-python = ">=3.11"
 dependencies = [
     "pillow>=10.4",
