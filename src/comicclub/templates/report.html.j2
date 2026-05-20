@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ title }}</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #181b22; --text: #e6e9ef; --muted: #8a93a6;
+    --border: #2a2f3a; --accent: #7aa2f7;
+    --sev-error: #f7768e; --sev-warning: #e0af68; --sev-info: #7dcfff; --sev-optimize: #9ece6a;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #fafbfc; --panel: #fff; --text: #1c1f26; --muted: #5a6578;
+      --border: #e2e6ee; --accent: #2c5cc5;
+      --sev-error: #c1283b; --sev-warning: #8b6310; --sev-info: #1f6b8f; --sev-optimize: #2b6320;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--text); }
+  header { padding: 20px 24px; border-bottom: 1px solid var(--border); }
+  header h1 { margin: 0 0 4px; font-size: 18px; font-weight: 600; }
+  header .meta { color: var(--muted); font-size: 12px; }
+  .stats { display: flex; gap: 16px; margin-top: 12px; flex-wrap: wrap; }
+  .stat { padding: 8px 12px; background: var(--panel); border: 1px solid var(--border);
+          border-radius: 6px; font-size: 12px; }
+  .stat strong { font-size: 16px; display: block; }
+  .controls { padding: 12px 24px; border-bottom: 1px solid var(--border);
+              display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .controls input[type=search] {
+    flex: 1; min-width: 200px; padding: 6px 10px; background: var(--panel);
+    color: var(--text); border: 1px solid var(--border); border-radius: 6px; font: inherit;
+  }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { padding: 4px 10px; border: 1px solid var(--border); background: var(--panel);
+          border-radius: 999px; font-size: 11px; cursor: pointer; user-select: none;
+          color: var(--muted); }
+  .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .chip .count { opacity: 0.7; margin-left: 4px; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th { position: sticky; top: 0; background: var(--bg); padding: 10px 12px;
+             text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;
+             color: var(--muted); border-bottom: 1px solid var(--border); cursor: pointer;
+             white-space: nowrap; }
+  thead th:hover { color: var(--text); }
+  thead th .arrow { opacity: 0.4; font-size: 9px; margin-left: 4px; }
+  tbody tr { border-bottom: 1px solid var(--border); cursor: pointer; }
+  tbody tr:hover { background: var(--panel); }
+  tbody td { padding: 8px 12px; vertical-align: top; }
+  td.num { font-variant-numeric: tabular-nums; text-align: right; }
+  /* bits-per-pixel severity (lossy formats only) */
+  .bpp-bad  { color: var(--sev-error);   font-weight: 600; }
+  .bpp-warn { color: var(--sev-warning); font-weight: 600; }
+  td.path { max-width: 480px; }
+  td.path .name { font-weight: 500; }
+  td.path .dir { color: var(--muted); font-size: 11px; }
+  td.flags { white-space: normal; }
+  .flag { display: inline-block; padding: 2px 6px; margin: 1px 2px 1px 0; border-radius: 3px;
+          font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
+  .flag.error    { background: var(--sev-error);    color: #fff; }
+  .flag.warning  { background: var(--sev-warning);  color: #fff; }
+  .flag.info     { background: var(--sev-info);     color: #fff; }
+  .flag.optimize { background: var(--sev-optimize); color: #fff; }
+  /* drawer */
+  .drawer-back { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 10; }
+  .drawer { display: none; position: fixed; right: 0; top: 0; height: 100vh; width: 720px;
+            max-width: 90vw; background: var(--bg); border-left: 1px solid var(--border);
+            overflow-y: auto; z-index: 11; }
+  .drawer header { display: flex; justify-content: space-between; align-items: center; }
+  .drawer .close { background: none; border: 1px solid var(--border); color: var(--text);
+                   padding: 4px 10px; border-radius: 4px; cursor: pointer; font: inherit; }
+  .drawer h2 { margin: 0; font-size: 14px; word-break: break-all; }
+  .drawer .body { padding: 16px 24px; }
+  .drawer .body h3 { font-size: 12px; text-transform: uppercase; color: var(--muted);
+                     letter-spacing: 0.5px; margin: 16px 0 8px; }
+  .drawer .body h3:first-child { margin-top: 0; }
+  .kv { display: grid; grid-template-columns: 160px 1fr; gap: 4px 12px; font-size: 13px; }
+  .kv dt { color: var(--muted); }
+  .kv dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .pages-table { width: 100%; font-size: 12px; }
+  .pages-table th { color: var(--muted); font-weight: 500; text-align: left;
+                    padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  .pages-table td { padding: 4px 8px; border-bottom: 1px solid var(--border);
+                    font-variant-numeric: tabular-nums; }
+  .flag-list { padding: 0; margin: 0; list-style: none; }
+  .flag-list li { padding: 8px; border: 1px solid var(--border); border-radius: 4px;
+                  margin-bottom: 6px; font-size: 13px; }
+  .flag-list .flag { margin-bottom: 4px; }
+  body.has-drawer { overflow: hidden; }
+  body.has-drawer .drawer, body.has-drawer .drawer-back { display: block; }
+  .empty { padding: 40px; text-align: center; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>{{ title }}</h1>
+  <div class="meta">{{ root }} &middot; generated {{ generated }}</div>
+  <div class="stats">
+    <div class="stat"><strong>{{ comics|length }}</strong> comics</div>
+    <div class="stat"><strong>{{ total_size_h }}</strong> total size</div>
+    <div class="stat"><strong>{{ total_pages }}</strong> pages</div>
+    <div class="stat"><strong style="color:var(--sev-error)">{{ severity_counts.error }}</strong> with errors</div>
+    <div class="stat"><strong style="color:var(--sev-warning)">{{ severity_counts.warning }}</strong> with warnings</div>
+    <div class="stat"><strong style="color:var(--sev-optimize)">{{ severity_counts.optimize }}</strong> can optimize</div>
+  </div>
+</header>
+
+<div class="controls">
+  <input type="search" id="search" placeholder="Filter by filename…">
+  <div class="chips" id="flag-chips"></div>
+</div>
+
+<table id="grid">
+  <thead><tr>
+    <th data-sort="path">File</th>
+    <th data-sort="file_size" class="num">Size <span class="arrow">▲▼</span></th>
+    <th data-sort="page_count" class="num">Pages</th>
+    <th data-sort="width_median" class="num">Width</th>
+    <th data-sort="bpp_median" class="num">b/px</th>
+    <th data-sort="jpeg_quality_median" class="num">JPEG&nbsp;Q</th>
+    <th>Flags</th>
+  </tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+<div class="empty" id="empty" hidden>No comics match the current filters.</div>
+
+<div class="drawer-back" id="drawer-back"></div>
+<aside class="drawer" id="drawer">
+  <header>
+    <h2 id="drawer-title"></h2>
+    <button class="close" id="drawer-close">Close</button>
+  </header>
+  <div class="body" id="drawer-body"></div>
+</aside>
+
+<script id="data" type="application/json">{{ data_json }}</script>
+<script>
+(() => {
+  const DATA = JSON.parse(document.getElementById('data').textContent);
+  const root = DATA.root;
+  const comics = DATA.comics;
+
+  // ----- helpers ---------------------------------------------------------
+  const fmt = {
+    bytes: n => {
+      if (n == null) return '—';
+      const u = ['B','KB','MB','GB'];
+      let i = 0;
+      while (n >= 1024 && i < u.length-1) { n /= 1024; i++; }
+      return n.toFixed(n < 10 ? 1 : 0) + ' ' + u[i];
+    },
+    int: n => n == null ? '—' : n.toLocaleString(),
+    num1: n => n == null ? '—' : n.toFixed(1),
+    num2: n => n == null ? '—' : n.toFixed(2),
+  };
+
+  // bpp thresholds match audit.py: <0.3 severe, <0.5 warn. Only meaningful
+  // for lossy formats — PNG/lossless WebP at low bpp is fine, not a problem.
+  const LOSSY_FORMATS = new Set(['JPEG', 'WEBP', 'JPEG 2000', 'JPEG2000']);
+  function bppClass(bpp, format) {
+    if (bpp == null || !LOSSY_FORMATS.has(format)) return '';
+    if (bpp < 0.3) return 'bpp-bad';
+    if (bpp < 0.5) return 'bpp-warn';
+    return '';
+  }
+  // For a whole comic: rate the median bpp using the dominant format.
+  function comicBppClass(c) {
+    if (c.bpp_median == null) return '';
+    const total = Object.values(c.formats).reduce((a, b) => a + b, 0);
+    const lossyCount = Object.entries(c.formats)
+      .filter(([k]) => LOSSY_FORMATS.has(k))
+      .reduce((a, [, v]) => a + v, 0);
+    return lossyCount > total / 2 ? bppClass(c.bpp_median, 'JPEG') : '';
+  }
+
+  const stripRoot = p => p.startsWith(root) ? p.slice(root.length).replace(/^\//, '') : p;
+  const splitPath = p => {
+    const rel = stripRoot(p);
+    const i = rel.lastIndexOf('/');
+    return i === -1 ? { dir: '', name: rel } : { dir: rel.slice(0, i+1), name: rel.slice(i+1) };
+  };
+
+  // ----- filter chips ----------------------------------------------------
+  const flagCounts = {};
+  for (const c of comics) for (const f of c.flags) flagCounts[f.code] = (flagCounts[f.code] || 0) + 1;
+  const flagOrder = Object.keys(flagCounts).sort();
+  const activeFlags = new Set();
+  const chips = document.getElementById('flag-chips');
+  for (const code of flagOrder) {
+    const chip = document.createElement('span');
+    chip.className = 'chip';
+    chip.dataset.code = code;
+    chip.innerHTML = code + '<span class="count">' + flagCounts[code] + '</span>';
+    chip.onclick = () => {
+      if (activeFlags.has(code)) { activeFlags.delete(code); chip.classList.remove('active'); }
+      else                       { activeFlags.add(code);    chip.classList.add('active'); }
+      render();
+    };
+    chips.appendChild(chip);
+  }
+
+  // ----- search ----------------------------------------------------------
+  let searchTerm = '';
+  document.getElementById('search').oninput = e => { searchTerm = e.target.value.toLowerCase(); render(); };
+
+  // ----- sort ------------------------------------------------------------
+  let sortKey = 'path', sortDir = 1;
+  document.querySelectorAll('th[data-sort]').forEach(th => {
+    th.onclick = () => {
+      const k = th.dataset.sort;
+      if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = 1; }
+      render();
+    };
+  });
+
+  // ----- render ----------------------------------------------------------
+  function render() {
+    let list = comics;
+    if (searchTerm) list = list.filter(c => c.path.toLowerCase().includes(searchTerm));
+    if (activeFlags.size) list = list.filter(c => c.flags.some(f => activeFlags.has(f.code)));
+
+    list = [...list].sort((a, b) => {
+      const av = a[sortKey], bv = b[sortKey];
+      if (av == null && bv == null) return 0;
+      if (av == null) return 1;
+      if (bv == null) return -1;
+      if (typeof av === 'string') return av.localeCompare(bv) * sortDir;
+      return (av - bv) * sortDir;
+    });
+
+    const tbody = document.getElementById('rows');
+    tbody.innerHTML = '';
+    for (let i = 0; i < list.length; i++) {
+      const c = list[i];
+      const sp = splitPath(c.path);
+      const tr = document.createElement('tr');
+      tr.dataset.idx = comics.indexOf(c);
+      tr.innerHTML =
+        '<td class="path"><div class="name">' + escapeHtml(sp.name) + '</div>' +
+          (sp.dir ? '<div class="dir">' + escapeHtml(sp.dir) + '</div>' : '') + '</td>' +
+        '<td class="num">' + fmt.bytes(c.file_size) + '</td>' +
+        '<td class="num">' + fmt.int(c.page_count) + '</td>' +
+        '<td class="num">' + fmt.int(c.width_median) + '</td>' +
+        '<td class="num ' + comicBppClass(c) + '">' + fmt.num2(c.bpp_median) + '</td>' +
+        '<td class="num">' + fmt.int(c.jpeg_quality_median) + '</td>' +
+        '<td class="flags">' + c.flags.map(f =>
+          '<span class="flag ' + f.severity + '" title="' + escapeHtml(f.message) + '">' +
+          escapeHtml(f.code) + '</span>').join('') + '</td>';
+      tr.onclick = () => openDrawer(c);
+      tbody.appendChild(tr);
+    }
+    document.getElementById('empty').hidden = list.length > 0;
+  }
+
+  // ----- drawer ----------------------------------------------------------
+  function openDrawer(c) {
+    document.getElementById('drawer-title').textContent = stripRoot(c.path);
+    const body = document.getElementById('drawer-body');
+    const formatsLine = Object.entries(c.formats).map(([k,v]) => k + ': ' + v).join(', ') || '—';
+    const subsLine = Object.entries(c.jpeg_subsamplings).map(([k,v]) => k + ': ' + v).join(', ') || '—';
+    const imgCompLine = Object.entries(c.image_compression).map(([k,v]) => k + ': ' + v).join(', ') || '—';
+    const sidecarCompLine = Object.entries(c.sidecar_compression).map(([k,v]) => k + ': ' + v).join(', ') || '—';
+
+    const overview = `
+      <h3>Overview</h3>
+      <dl class="kv">
+        <dt>Format</dt><dd>${c.kind.toUpperCase()}</dd>
+        <dt>File size</dt><dd>${fmt.bytes(c.file_size)}</dd>
+        <dt>Pages</dt><dd>${fmt.int(c.page_count)}</dd>
+        <dt>Image bytes</dt><dd>${fmt.bytes(c.total_image_bytes)}</dd>
+        <dt>Width (min/med/max)</dt><dd>${fmt.int(c.width_min)} / ${fmt.int(c.width_median)} / ${fmt.int(c.width_max)}</dd>
+        <dt>Height (min/med/max)</dt><dd>${fmt.int(c.height_min)} / ${fmt.int(c.height_median)} / ${fmt.int(c.height_max)}</dd>
+        <dt>Median bits/pixel</dt><dd class="${comicBppClass(c)}">${fmt.num2(c.bpp_median)}</dd>
+        <dt>JPEG Q (min/med/max)</dt><dd>${fmt.int(c.jpeg_quality_min)} / ${fmt.int(c.jpeg_quality_median)} / ${fmt.int(c.jpeg_quality_max)}</dd>
+        <dt>Formats</dt><dd>${escapeHtml(formatsLine)}</dd>
+        <dt>JPEG subsampling</dt><dd>${escapeHtml(subsLine)}</dd>
+        <dt>Progressive JPEGs</dt><dd>${c.progressive_count}</dd>
+        <dt>ICC bytes</dt><dd>${fmt.bytes(c.icc_bytes_total)}</dd>
+        <dt>EXIF bytes</dt><dd>${fmt.bytes(c.exif_bytes_total)}</dd>
+        <dt>Junk files</dt><dd>${c.junk_file_count} (${fmt.bytes(c.junk_bytes)})</dd>
+        <dt>Sidecar files</dt><dd>${c.sidecar_count}</dd>
+        <dt>Image compression</dt><dd>${escapeHtml(imgCompLine)}</dd>
+        <dt>Sidecar compression</dt><dd>${escapeHtml(sidecarCompLine)}</dd>
+        <dt>Width CV</dt><dd>${c.width_cv == null ? '—' : (c.width_cv * 100).toFixed(1) + '%'}</dd>
+      </dl>
+    `;
+    const flagsHtml = c.flags.length === 0 ? '<p style="color:var(--muted)">No flags.</p>' :
+      '<ul class="flag-list">' + c.flags.map(f =>
+        '<li><span class="flag ' + f.severity + '">' + escapeHtml(f.code) + '</span> ' +
+        '<div>' + escapeHtml(f.message) + '</div></li>').join('') + '</ul>';
+    const pagesHtml = c.pages.length === 0 ? '<p style="color:var(--muted)">Per-page detail not included.</p>' :
+      '<table class="pages-table"><thead><tr>' +
+        '<th>#</th><th>Name</th><th>Fmt</th><th>W×H</th><th>Mode</th><th>Bytes</th><th>b/px</th><th>JPEG Q</th><th>Subsamp</th><th>ZIP</th>' +
+      '</tr></thead><tbody>' +
+      c.pages.map((p, i) => '<tr>' +
+        '<td>' + (i+1) + '</td>' +
+        '<td>' + escapeHtml(p.name.split('/').pop()) + '</td>' +
+        '<td>' + (p.format || '—') + '</td>' +
+        '<td>' + (p.width ? p.width + '×' + p.height : '—') + '</td>' +
+        '<td>' + (p.mode || '—') + '</td>' +
+        '<td>' + fmt.bytes(p.bytes) + '</td>' +
+        '<td class="' + bppClass(p.bpp, p.format) + '">' + fmt.num2(p.bpp) + '</td>' +
+        '<td>' + (p.jpeg_quality ?? '—') + '</td>' +
+        '<td>' + (p.jpeg_subsampling || '—') + '</td>' +
+        '<td>' + (p.compression || '—') + '</td>' +
+      '</tr>').join('') + '</tbody></table>';
+
+    const otherHtml = c.other_entries.length === 0 ? '' :
+      '<h3>Other files</h3>' +
+      '<table class="pages-table"><thead><tr>' +
+        '<th>Name</th><th>Kind</th><th>Bytes</th><th>ZIP</th><th></th>' +
+      '</tr></thead><tbody>' +
+      c.other_entries.map(e => {
+        const wasted = e.kind === "sidecar" && e.compression === "stored";
+        return '<tr' + (wasted ? ' style="background:rgba(158,206,106,0.12)"' : '') + '>' +
+          '<td>' + escapeHtml(e.name) + '</td>' +
+          '<td>' + e.kind + '</td>' +
+          '<td>' + fmt.bytes(e.bytes) + '</td>' +
+          '<td>' + escapeHtml(e.compression) + '</td>' +
+          '<td>' + (wasted ? '<span class="flag optimize">deflate me</span>' : '') + '</td>' +
+        '</tr>';
+      }).join('') + '</tbody></table>';
+
+    body.innerHTML = overview + '<h3>Flags</h3>' + flagsHtml + '<h3>Pages</h3>' + pagesHtml + otherHtml;
+    document.body.classList.add('has-drawer');
+  }
+  document.getElementById('drawer-close').onclick = closeDrawer;
+  document.getElementById('drawer-back').onclick = closeDrawer;
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+  function closeDrawer() { document.body.classList.remove('has-drawer'); }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>

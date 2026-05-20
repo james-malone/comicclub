@@ -1,0 +1,19 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+.DS_Store
+
+# Local Claude Code workspace
+.claude/
+
+# Generated artifacts
+/cache.db
+/scratch/
+/*.html
+tests/fixtures/
